@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ラーメン横取りシミュレーター</title>
+  <style>
+    :root { --bg:#0b0f19; --card:#121a2a; --text:#e8eefc; --muted:#9fb0d0; }
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial;
+      background:radial-gradient(1200px 700px at 50% -200px,#243a7a 0%,var(--bg) 55%);
+      color:var(--text); }
+    .wrap{max-width:860px;margin:0 auto;padding:20px;}
+    .row{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;}
+    @media (max-width:860px){.row{grid-template-columns:1fr;}}
+    .card{background:linear-gradient(180deg,#141d31 0%,#0f1627 100%); border:1px solid #24314f;
+      border-radius:16px;padding:16px; box-shadow:0 8px 30px rgba(0,0,0,.35);}
+    h1{font-size:22px;margin:0 0 6px;}
+    .sub{color:var(--muted);font-size:13px;margin-bottom:14px;}
+    .big{font-size:44px;font-weight:800;letter-spacing:.5px;}
+    .pill{display:inline-flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;
+      border:1px solid #2b3a62;background:#0d1424;color:var(--muted);font-size:12px;}
+    .bar{height:12px;background:#0b1222;border-radius:999px;border:1px solid #24314f;overflow:hidden;}
+    .fill{height:100%;width:0%;background:linear-gradient(90deg,#2dd4bf,#22c55e,#f59e0b,#ef4444);}
+    .label{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:8px 0 6px;}
+    input[type="range"]{width:100%;}
+    button{width:100%;border:0;border-radius:12px;padding:12px 14px;font-weight:700;
+      background:#2563eb;color:white;cursor:pointer;}
+    button.secondary{background:#1f2937;border:1px solid #334155;}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .muted{color:var(--muted);}
+    .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .kpi .card{padding:12px;}
+    .kpi .num{font-size:22px;font-weight:800;margin-top:4px;}
+    .footer{margin-top:12px;font-size:12px;color:var(--muted);line-height:1.4}
+    .badge{font-weight:800;color:#ffd166}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>🍜 ラーメン横取りシミュレーター</h1>
+      <div class="sub">横取り量を決めて、どれくらいバレるか診断。結果をXにシェアして拡散。</div>
+      <div class="pill">💡 目的：拡散 & 世界観（※投資助言ではありません）</div>
+    </div>
+
+    <div style="height:14px"></div>
+
+    <div class="row">
+      <!-- 左：操作 -->
+      <div class="card">
+        <div class="muted">横取り量</div>
+        <div class="big"><span id="amt">30</span>%</div>
+        <input id="range" type="range" min="0" max="100" value="30" />
+
+        <div style="height:12px"></div>
+
+        <div class="label"><span>👀 視線ゲージ</span><span id="eyeLabel">LOW</span></div>
+        <div class="bar"><div class="fill" id="eyeFill"></div></div>
+
+        <div class="label"><span>🚨 バレ度</span><span id="bustLabel">18%</span></div>
+        <div class="bar"><div class="fill" id="bustFill"></div></div>
+
+        <div class="label"><span>🗣 言い逃れ成功率</span><span id="excuseLabel">82%</span></div>
+        <div class="bar"><div class="fill" id="excuseFill"></div></div>
+
+        <div style="height:14px"></div>
+
+        <div class="grid2">
+          <button id="roll">🎲 イベント発生</button>
+          <button class="secondary" id="reset">↩ リセット</button>
+        </div>
+
+        <div class="footer">
+          <div>イベント例：店員の視線／隣の客／友達のツッコミ／謎の監視カメラ…</div>
+        </div>
+      </div>
+
+      <!-- 右：結果 -->
+      <div class="card">
+        <div class="muted">結果</div>
+        <div style="height:8px"></div>
+
+        <div class="kpi">
+          <div class="card">
+            <div class="muted">横取りレベル</div>
+            <div class="num"><span id="lvl">★★★☆☆</span></div>
+          </div>
+          <div class="card">
+            <div class="muted">称号</div>
+            <div class="num"><span id="title">小悪党</span></div>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <div class="card">
+          <div class="muted">最新イベント</div>
+          <div style="height:6px"></div>
+          <div id="eventText" style="font-size:15px;line-height:1.5;">—</div>
+        </div>
+
+        <div style="height:10px"></div>
+
+        <button id="share">🐦 Xにシェアする</button>
+
+        <div class="footer">
+          <div>おすすめタグ： <span class="badge">#ラーメン横取りコイン</span> <span class="badge">#RYC</span> <span class="badge">#ミームコイン</span> <span class="badge">#Solana</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id)=>document.getElementById(id);
+
+    const state = {
+      amt: 30,
+      eye: 0,    // 0-100
+      bust: 0,   // 0-100
+      excuse: 100, // 0-100
+      event: "—",
+      title: "小悪党",
+      stars: "★★★☆☆"
+    };
+
+    function clamp(n,min,max){ return Math.max(min, Math.min(max,n)); }
+
+    function computeBase(amt){
+      // 基本ロジック：横取り量が増えるほど視線・バレ度上昇、言い逃れは低下
+      const eye = clamp(amt * 0.9 + 8, 0, 100);
+      const bust = clamp(Math.pow(amt/100, 1.25) * 100 + (amt>60?10:0), 0, 100);
+      const excuse = clamp(100 - bust + (amt<20?8:0), 0, 100);
+      return {eye, bust, excuse};
+    }
+
+    const EVENTS = [
+      { t:"👮 店員がこっち見てる（視線 +18 / バレ +10）", eye:+18, bust:+10, excuse:-6 },
+      { t:"🧑‍🤝‍🧑 隣の客が箸の動きを追ってる（視線 +12 / バレ +14）", eye:+12, bust:+14, excuse:-10 },
+      { t:"📸 謎の監視カメラが光った気がする（バレ +20）", eye:+6, bust:+20, excuse:-14 },
+      { t:"😂 友達が『今の見た？』って笑ってる（バレ +12 / 言い逃れ -12）", eye:+8, bust:+12, excuse:-12 },
+      { t:"😇 奇跡：誰も見てない（視線 -15 / バレ -10）", eye:-15, bust:-10, excuse:+8 },
+      { t:"🍜 スープに集中してるフリ成功（バレ -8 / 言い逃れ +10）", eye:-5, bust:-8, excuse:+10 },
+      { t:"🔥 取りすぎて麺が跳ねた（視線 +20 / バレ +18）", eye:+20, bust:+18, excuse:-12 },
+      { t:"🧠 完璧な自然ムーブ（視線 -10 / バレ -6）", eye:-10, bust:-6, excuse:+6 },
+    ];
+
+    function grade(bust, amt){
+      const lvl = (amt>=80?5:amt>=60?4:amt>=40?3:amt>=20?2:1);
+      const stars = "★★★★★".slice(0,lvl) + "☆☆☆☆☆".slice(0,5-lvl);
+
+      let title = "小悪党";
+      if (bust >= 80) title = "現行犯";
+      else if (bust >= 60) title = "指名手配";
+      else if (bust >= 40) title = "常習犯";
+      else if (bust >= 20) title = "小悪党";
+      else title = "天才ムーブ";
+
+      return {stars, title};
+    }
+
+    function eyeLabel(v){
+      if (v>=75) return "HIGH";
+      if (v>=40) return "MID";
+      return "LOW";
+    }
+
+    function render(){
+      $("amt").textContent = state.amt;
+
+      $("eyeFill").style.width = state.eye + "%";
+      $("bustFill").style.width = state.bust + "%";
+      $("excuseFill").style.width = state.excuse + "%";
+
+      $("eyeLabel").textContent = eyeLabel(state.eye);
+      $("bustLabel").textContent = Math.round(state.bust) + "%";
+      $("excuseLabel").textContent = Math.round(state.excuse) + "%";
+
+      $("lvl").textContent = state.stars;
+      $("title").textContent = state.title;
+      $("eventText").textContent = state.event;
+    }
+
+    function recalc(){
+      const base = computeBase(state.amt);
+      // イベント補正を「軽く」残すため、現在値を少し混ぜる
+      state.eye = clamp(base.eye * 0.75 + state.eye * 0.25, 0, 100);
+      state.bust = clamp(base.bust * 0.8 + state.bust * 0.2, 0, 100);
+      state.excuse = clamp(base.excuse * 0.8 + state.excuse * 0.2, 0, 100);
+
+      const g = grade(state
